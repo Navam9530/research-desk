@@ -1,0 +1,206 @@
+{
+  "$schema": "https://agentsmp.com/schemas/family/v1.json",
+  "schemaVersion": 1,
+  "familyVersion": "0.1.0",
+  "agents": {
+    "id": "editor",
+    "name": "Editor in Chief",
+    "description": "Turns a question into a researched, fact-checked article by running the research, analysis and writing teams.",
+    "mcps": [],
+    "skills": [
+      {
+        "id": "editorial-style"
+      }
+    ],
+    "hooks": [
+      {
+        "id": "turn-log",
+        "event": "turnStart",
+        "action": "python3 log.py start",
+        "cwd": "research-log"
+      },
+      {
+        "id": "text-start-note",
+        "event": "textStart",
+        "action": "echo \"text started\" >> \"${TMPDIR:-/tmp}/research-desk-text.log\""
+      },
+      {
+        "id": "text-log",
+        "event": "textEnd",
+        "action": "python3 log.py text",
+        "cwd": "research-log"
+      }
+    ],
+    "sub-agents": [
+      {
+        "id": "researcher",
+        "name": "Research Lead",
+        "description": "Finds and reads sources for a brief and returns the key claims with their sources.",
+        "mcps": [],
+        "skills": [],
+        "hooks": [],
+        "sub-agents": [
+          {
+            "id": "web-scout",
+            "name": "Web Scout",
+            "description": "Finds relevant sources online for a topic. Call it with the topic.",
+            "mcps": [
+              {
+                "id": "deepwiki",
+                "managedBy": "external",
+                "url": "https://mcp.deepwiki.com/mcp"
+              }
+            ],
+            "skills": [
+              {
+                "id": "search-operators"
+              }
+            ],
+            "hooks": [],
+            "sub-agents": [
+              {
+                "id": "query-writer",
+                "name": "Query Writer",
+                "description": "Writes search queries for a topic. Call it before searching.",
+                "mcps": [],
+                "skills": [],
+                "hooks": [],
+                "sub-agents": []
+              },
+              {
+                "id": "source-ranker",
+                "name": "Source Ranker",
+                "description": "Grades and orders a list of candidate sources by credibility. Call it with the candidates.",
+                "mcps": [],
+                "skills": [
+                  {
+                    "id": "source-grading"
+                  }
+                ],
+                "hooks": [],
+                "sub-agents": []
+              }
+            ]
+          },
+          {
+            "id": "paper-reader",
+            "name": "Paper Reader",
+            "description": "Reads a paper or a long document and extracts its claims. Call it with a link or the text.",
+            "mcps": [
+              {
+                "id": "notes",
+                "managedBy": "harness",
+                "transport": "stdio",
+                "command": "python3",
+                "args": [
+                  "server.py"
+                ],
+                "cwd": "notes",
+                "serverEnv": [
+                  "NOTES_FILE"
+                ]
+              }
+            ],
+            "skills": [],
+            "hooks": [],
+            "sub-agents": []
+          }
+        ]
+      },
+      {
+        "id": "analyst",
+        "name": "Analysis Lead",
+        "description": "Checks numbers and claims. Call it with claims that need verifying or figures that need computing.",
+        "mcps": [],
+        "skills": [],
+        "hooks": [],
+        "sub-agents": [
+          {
+            "id": "data-cruncher",
+            "name": "Data Cruncher",
+            "description": "Computes statistics and percentages. Call it with the numbers.",
+            "mcps": [
+              {
+                "id": "calc",
+                "managedBy": "harness",
+                "transport": "http",
+                "command": "node",
+                "args": [
+                  "server.mjs",
+                  "--port",
+                  "8732"
+                ],
+                "cwd": "calc",
+                "url": "http://127.0.0.1:8732/mcp"
+              }
+            ],
+            "skills": [
+              {
+                "id": "stats-sanity"
+              }
+            ],
+            "hooks": [],
+            "sub-agents": []
+          },
+          {
+            "id": "fact-checker",
+            "name": "Fact Checker",
+            "description": "Verifies one claim against the source it came from. Call it with the claim and its source.",
+            "mcps": [],
+            "skills": [],
+            "hooks": [],
+            "sub-agents": []
+          }
+        ]
+      },
+      {
+        "id": "writer",
+        "name": "Writing Lead",
+        "description": "Produces the article from the brief and the verified material.",
+        "mcps": [],
+        "skills": [],
+        "hooks": [],
+        "sub-agents": [
+          {
+            "id": "drafter",
+            "name": "Drafter",
+            "description": "Writes the first draft from an outline. Call it with the brief and the verified claims.",
+            "mcps": [],
+            "skills": [
+              {
+                "id": "outline-template"
+              }
+            ],
+            "hooks": [
+              {
+                "id": "media-start-note",
+                "event": "mediaStart",
+                "action": "cat >> \"${TMPDIR:-/tmp}/research-desk-media.log\""
+              },
+              {
+                "id": "media-archive",
+                "event": "mediaEnd",
+                "action": "python3 archive.py",
+                "cwd": "media-archive"
+              }
+            ],
+            "sub-agents": []
+          },
+          {
+            "id": "copy-editor",
+            "name": "Copy Editor",
+            "description": "Edits a draft for clarity, tone and citation format. Call it last.",
+            "mcps": [],
+            "skills": [
+              {
+                "id": "citation-format"
+              }
+            ],
+            "hooks": [],
+            "sub-agents": []
+          }
+        ]
+      }
+    ]
+  }
+}
